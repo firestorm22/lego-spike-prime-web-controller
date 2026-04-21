@@ -1,0 +1,10 @@
+{
+  "name": "lego-spike-prime-web-controller",
+  "version": "1.0.0",
+  "description": "Browser-based controller for the LEGO Spike Prime hub via Web Bluetooth",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["lego", "spike-prime", "web-bluetooth", "micropython"],
+  "license": "MIT"
+}

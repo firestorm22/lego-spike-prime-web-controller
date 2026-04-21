@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEGO Spike Prime</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #f1f5f9;
+      --surface:     #ffffff;
+      --border:      #e2e8f0;
+      --text:        #1e293b;
+      --muted:       #64748b;
+      --primary:     #2563eb;
+      --success:     #16a34a;
+      --danger:      #dc2626;
+      --shadow:      0 1px 3px rgba(0,0,0,0.07), 0 4px 14px rgba(0,0,0,0.06);
+      --dark-bg:     #1e293b;
+      --dark-surface:#334155;
+      --dark-border: #2d3f55;
+      --dark-muted:  #94a3b8;
+      --dark-bright: #e2e8f0;
+      --code-bg:     #0f172a;
+      --code-text:   #7dd3fc;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+      color: var(--text);
+    }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .page-header {
+      max-width: 880px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .layout {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    @media (min-width: 720px) {
+      .layout { flex-direction: row; align-items: stretch; }
+      .col { flex: 1; }
+      .col > .card:last-child { flex: 1; }
+    }
+
+    /* ── Header ───────────────────────────────────────────────── */
+    .page-header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+    .page-header h1 span { color: var(--primary); }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      user-select: none;
+      transition: color 0.3s;
+    }
+    .status-pill .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      flex-shrink: 0;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .status-pill.connected   { color: var(--success); }
+    .status-pill.connected   .dot { background: var(--success); box-shadow: 0 0 0 3px #dcfce7; }
+    .status-pill.connecting  { color: #d97706; }
+    .status-pill.connecting  .dot { background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; }
+
+    /* ── Cards ────────────────────────────────────────────────── */
+    .card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+    }
+    .card-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── Buttons ──────────────────────────────────────────────── */
+    .btn {
+      padding: 10px 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: filter 0.12s, transform 0.08s;
+      width: 100%;
+    }
+    .btn:active   { transform: translateY(1px); filter: brightness(0.88); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; filter: none; }
+    .btn-success  { background: var(--success); color: #fff; }
+    .btn-danger   { background: var(--danger);  color: #fff; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* ── Segmented toggle ─────────────────────────────────────── */
+    .seg-toggle {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      flex: 1;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── Config rows ──────────────────────────────────────────── */
+    .config-row { display: flex; align-items: center; gap: 10px; }
+    .config-row + .config-row,
+    .config-row + .range-row,
+    .range-row   + .config-row { margin-top: 10px; }
+
+    .config-row label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 58px;
+    }
+    .config-row select {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--text);
+      background: var(--bg);
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+    .config-row select:focus    { border-color: var(--primary); }
+    .config-row select:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .rev-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .rev-wrap input[type=checkbox] {
+      width: 15px; height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-row label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 58px;
+    }
+    input[type=range] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+    .range-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      min-width: 64px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .config-row input[type=number] {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .config-row input[type=number]:focus { border-color: var(--primary); }
+    .config-row input[type=number]::-webkit-inner-spin-button { opacity: 0.5; }
+    .unit { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+    /* ── D-pad ────────────────────────────────────────────────── */
+    .dpad { display: flex; gap: 12px; justify-content: center; }
+    .dpad-btn {
+      flex: 1;
+      height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 2.2rem;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.1s, color 0.1s, border-color 0.1s, transform 0.08s;
+    }
+    .dpad-btn .lbl {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+    .dpad-btn:hover:not(:disabled)  { background: var(--border); color: var(--text); }
+    .dpad-btn:active:not(:disabled) { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(0.97); }
+    .dpad-btn:active:not(:disabled) .lbl { opacity: 1; }
+    .dpad-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+    /* ── Sensor tiles (shared) ───────────────────────────────── */
+    .sensor-none {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px 0;
+    }
+    .sensor-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sensor-tile {
+      flex: 1;
+      min-width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .sensor-tile .tile-port {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.55;
+    }
+    .sensor-tile .tile-val { font-size: 1.1rem; font-weight: 700; }
+    .sensor-tile .tile-unit { font-size: 0.68rem; color: var(--muted); }
+
+    /* color tile */
+    .color-tile { border-color: transparent; transition: background 0.25s; }
+    .color-tile.dark  { color: #fff; }
+    .color-tile.light { color: var(--dark-bg); }
+
+    /* button tile */
+    .button-tile { transition: background 0.1s, border-color 0.1s; }
+    .button-tile .tile-val { font-size: 0.88rem; }
+    .button-tile.pressed { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* distance tile */
+    .distance-tile .tile-val { color: var(--primary); }
+
+    /* ── Log ──────────────────────────────────────────────────── */
+    .log-wrap { max-width: 880px; margin: 14px auto 0; width: 100%; }
+    .log-card  { overflow: hidden; }
+    #log {
+      font-family: 'Cascadia Code', 'Fira Mono', Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      min-height: 60px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .log-entry {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .log-badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      border-radius: 4px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+    }
+    .log-entry.send .log-badge   { background: #1d4ed8; color: #bfdbfe; }
+    .log-entry.recv .log-badge   { background: #166534; color: #bbf7d0; }
+    .log-entry.info .log-badge   { background: #334155; color: #94a3b8; }
+    .log-entry.send { color: #93c5fd; }
+    .log-entry.recv { color: #86efac; }
+    .log-entry.info { color: #64748b; }
+    .log-msg { word-break: break-all; }
+  </style>
+</head>
+<body>
+
+  <header class="page-header">
+    <h1>Spike <span>Prime</span></h1>
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span>
+      <span id="statusText">Disconnected</span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── Left: controls ────────────────────────────────────── -->
+    <div class="col">
+
+      <div class="card">
+        <p class="card-label">Connection</p>
+        <div class="btn-row">
+          <button class="btn btn-success" id="connectButton">Connect</button>
+          <button class="btn btn-danger"  id="disconnectButton" disabled>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-label">Motor</p>
+        <div class="seg-toggle">
+          <button class="seg-btn active" id="modeRun">Run</button>
+          <button class="seg-btn"        id="modeDeg">Degrees</button>
+        </div>
+        <div class="config-row">
+          <label for="motorPort">Port</label>
+          <select id="motorPort" disabled>
+            <option value="">— not connected —</option>
+          </select>
+          <div class="rev-wrap">
+            <input type="checkbox" id="motorReverse">
+            <label for="motorReverse">Reverse</label>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="range-row">
+          <label id="sliderLabel" for="slider">Power</label>
+          <input type="range" id="slider" min="0" max="100" step="1" value="50">
+          <span class="range-val" id="sliderValue">50%</span>
+        </div>
+        <div class="config-row" id="degreesRow" style="display:none; margin-top:10px;">
+          <label for="degreesInput">Degrees</label>
+          <input type="number" id="degreesInput" min="1" max="9999" value="360">
+          <span class="unit">°</span>
+        </div>
+        <div class="divider"></div>
+        <div class="dpad">
+          <button class="dpad-btn" id="forwardButton" disabled>
+            ↑<span class="lbl">Forward</span>
+          </button>
+          <button class="dpad-btn" id="reverseButton" disabled>
+            ↓<span class="lbl">Reverse</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Right: sensors + log ──────────────────────────────── -->
+    <div class="col">
+
+      <div class="card">
+        <p class="card-label">Color Sensors</p>
+        <div id="colorNone" class="sensor-none">No color sensor detected.</div>
+        <div class="sensor-grid" id="colorGrid"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-label">Push Buttons</p>
+        <div id="buttonNone" class="sensor-none">No push button detected.</div>
+        <div class="sensor-grid" id="buttonGrid"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-label">Distance Sensors</p>
+        <div id="distanceNone" class="sensor-none">No distance sensor detected.</div>
+        <div class="sensor-grid" id="distanceGrid"></div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="log-wrap">
+    <div class="card log-card">
+      <p class="card-label">Log</p>
+      <div id="log">Not connected.</div>
+    </div>
+  </div>
+
+  <script src="lego-spike-prime.js"></script>
+  <script>
+    const connectButton    = document.getElementById('connectButton');
+    const disconnectButton = document.getElementById('disconnectButton');
+    const forwardButton    = document.getElementById('forwardButton');
+    const reverseButton    = document.getElementById('reverseButton');
+    const motorPort        = document.getElementById('motorPort');
+    const motorReverse     = document.getElementById('motorReverse');
+    const modeRun          = document.getElementById('modeRun');
+    const modeDeg          = document.getElementById('modeDeg');
+    const slider           = document.getElementById('slider');
+    const sliderLabel      = document.getElementById('sliderLabel');
+    const sliderValue      = document.getElementById('sliderValue');
+    const degreesRow       = document.getElementById('degreesRow');
+    const degreesInput     = document.getElementById('degreesInput');
+    const statusPill       = document.getElementById('statusPill');
+    const statusText       = document.getElementById('statusText');
+    const logDiv           = document.getElementById('log');
+    const colorGrid        = document.getElementById('colorGrid');
+    const colorNone        = document.getElementById('colorNone');
+    const buttonGrid       = document.getElementById('buttonGrid');
+    const buttonNone       = document.getElementById('buttonNone');
+    const distanceGrid     = document.getElementById('distanceGrid');
+    const distanceNone     = document.getElementById('distanceNone');
+
+    // ── Sensor display ────────────────────────────────────────
+    const COLOR_HEX = {
+      black: '#1e293b', violet: '#7c3aed', purple: '#9333ea', blue: '#2563eb',
+      azure: '#38bdf8', cyan: '#0891b2',   green:  '#16a34a', yellow: '#facc15',
+      orange: '#ea580c', red: '#dc2626',   white:  '#f1f5f9',
+    };
+    const COLOR_DARK = new Set(['black','violet','purple','blue','cyan','green','red','orange']);
+    const colorDisplays = {};
+
+    function updateColor(port, name) {
+      if (!colorDisplays[port]) {
+        colorNone.style.display = 'none';
+        const el = document.createElement('div');
+        el.className = 'sensor-tile color-tile';
+        el.innerHTML = `<span class="tile-port">Port ${port}</span><span class="tile-val"></span>`;
+        colorGrid.appendChild(el);
+        colorDisplays[port] = el;
+      }
+      const el = colorDisplays[port];
+      el.style.background = COLOR_HEX[name] ?? '#cbd5e1';
+      el.className = 'sensor-tile color-tile ' + (COLOR_DARK.has(name) ? 'dark' : 'light');
+      el.querySelector('.tile-val').textContent = name;
+    }
+
+    const buttonDisplays = {};
+
+    function updateButton(port, pressed) {
+      if (!buttonDisplays[port]) {
+        buttonNone.style.display = 'none';
+        const el = document.createElement('div');
+        el.className = 'sensor-tile button-tile';
+        el.innerHTML = `<span class="tile-port">Port ${port}</span><span class="tile-val"></span>`;
+        buttonGrid.appendChild(el);
+        buttonDisplays[port] = el;
+      }
+      const el = buttonDisplays[port];
+      el.classList.toggle('pressed', pressed);
+      el.querySelector('.tile-val').textContent = pressed ? 'Pressed' : 'Released';
+    }
+
+    const distanceDisplays = {};
+
+    function updateDistance(port, mm) {
+      if (!distanceDisplays[port]) {
+        distanceNone.style.display = 'none';
+        const el = document.createElement('div');
+        el.className = 'sensor-tile distance-tile';
+        el.innerHTML = `<span class="tile-port">Port ${port}</span><span class="tile-val"></span><span class="tile-unit">mm</span>`;
+        distanceGrid.appendChild(el);
+        distanceDisplays[port] = el;
+      }
+      distanceDisplays[port].querySelector('.tile-val').textContent = mm;
+    }
+
+    // ── Log helpers ───────────────────────────────────────────
+    function appendLog(type, badge, msg) {
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      entry.innerHTML = `<span class="log-badge">${badge}</span><span class="log-msg">${msg}</span>`;
+      logDiv.appendChild(entry);
+      if (logDiv.children.length > 100) logDiv.removeChild(logDiv.firstChild);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    // ── Hub ───────────────────────────────────────────────────
+    const hub = new LegoSpikePrime({
+      onLog:  msg => {
+        const isSend = msg.startsWith('Sent: ');
+        appendLog(isSend ? 'send' : 'info', isSend ? 'SEND' : 'INFO', isSend ? msg.slice(6) : msg);
+      },
+      onData: msg => {
+        const ci = msg.indexOf('color:');
+        const bi = msg.indexOf('button:');
+        let di;
+        if (ci >= 0) {
+          const [, port, name] = msg.slice(ci).split(':');
+          updateColor(port, name);
+        } else if (bi >= 0) {
+          const [, port, state] = msg.slice(bi).split(':');
+          updateButton(port, state === '1');
+        } else if ((di = msg.indexOf('distance:')) >= 0) {
+          const [, port, mm] = msg.slice(di).split(':');
+          updateDistance(port, mm);
+        } else {
+          appendLog('recv', 'RECV', msg);
+        }
+      },
+    });
+
+    // ── Mode ──────────────────────────────────────────────────
+    let mode = 'run';
+
+    const MODES = {
+      run:     { label: 'Power',    min: 0, max: 100,  step: 1,  default: 50,  unit: '%'      },
+      degrees: { label: 'Velocity', min: 0, max: 1110, step: 10, default: 660, unit: ' deg/s' },
+    };
+
+    function setMode(m) {
+      mode = m;
+      modeRun.classList.toggle('active', m === 'run');
+      modeDeg.classList.toggle('active', m === 'degrees');
+      degreesRow.style.display = m === 'degrees' ? '' : 'none';
+      const cfg = MODES[m];
+      sliderLabel.textContent = cfg.label;
+      slider.min   = cfg.min;
+      slider.max   = cfg.max;
+      slider.step  = cfg.step;
+      slider.value = cfg.default;
+      sliderValue.textContent = cfg.default + cfg.unit;
+      forwardButton.querySelector('.lbl').textContent = m === 'degrees' ? '+Degrees' : 'Forward';
+      reverseButton.querySelector('.lbl').textContent = m === 'degrees' ? '−Degrees' : 'Reverse';
+    }
+
+    slider.addEventListener('input', () => {
+      sliderValue.textContent = slider.value + MODES[mode].unit;
+    });
+    modeRun.addEventListener('click', () => setMode('run'));
+    modeDeg.addEventListener('click', () => setMode('degrees'));
+
+    // ── Helpers ───────────────────────────────────────────────
+    const getPort = () => motorPort.value;
+    const isRev   = () => motorReverse.checked;
+
+    async function driveRun(forward) {
+      const p   = parseInt(slider.value);
+      const spd = forward ? (isRev() ? -p : p) : (isRev() ? p : -p);
+      try { await hub.setMotor(getPort(), spd); }
+      catch (e) { appendLog('info', 'ERR', String(e)); }
+    }
+
+    async function driveDegrees(forward) {
+      const vel = parseInt(slider.value);
+      const deg = parseInt(degreesInput.value) || 360;
+      const signed = forward ? (isRev() ? -deg : deg) : (isRev() ? deg : -deg);
+      try { await hub.setMotorDegrees(getPort(), signed, vel); }
+      catch (e) { appendLog('info', 'ERR', String(e)); }
+    }
+
+    const stopMotor = () => hub.setMotor(getPort(), 0).catch(() => {});
+
+    // ── Connection ────────────────────────────────────────────
+    async function doConnect() {
+      connectButton.disabled = true;
+      setStatus('connecting', 'Connecting…');
+      try {
+        await hub.connect();
+        const ports = await hub.scanMotors();
+        motorPort.innerHTML = '';
+        if (ports.length > 0) {
+          ports.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p; opt.textContent = 'Port ' + p;
+            motorPort.appendChild(opt);
+          });
+          logDiv.textContent = 'Motors on port' + (ports.length > 1 ? 's' : '') + ': ' + ports.join(', ');
+        } else {
+          'ABCDEF'.split('').forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p; opt.textContent = 'Port ' + p;
+            motorPort.appendChild(opt);
+          });
+          logDiv.textContent = 'No motors detected – select port manually.';
+        }
+        setConnected(true);
+      } catch (e) {
+        logDiv.textContent = String(e);
+        setStatus('', 'Disconnected');
+        connectButton.disabled = false;
+      }
+    }
+
+    connectButton.addEventListener('click', doConnect);
+
+    disconnectButton.addEventListener('click', async () => {
+      setConnected(false);
+      await hub.disconnect();
+    });
+
+    function setConnected(on) {
+      connectButton.disabled    =  on;
+      disconnectButton.disabled = !on;
+      forwardButton.disabled    = !on;
+      reverseButton.disabled    = !on;
+      motorPort.disabled        = !on;
+      setStatus(on ? 'connected' : '', on ? 'Connected' : 'Disconnected');
+      if (!on) motorPort.innerHTML = '<option value="">— not connected —</option>';
+    }
+
+    function setStatus(cls, text) {
+      statusPill.className = 'status-pill' + (cls ? ' ' + cls : '');
+      statusText.textContent = text;
+    }
+
+    // ── Drive buttons ─────────────────────────────────────────
+    const on = (el, evt, fn, opts) => el.addEventListener(evt, fn, opts);
+
+    on(forwardButton, 'mousedown',  () => { if (mode === 'run') driveRun(true); });
+    on(forwardButton, 'touchstart', () => { if (mode === 'run') driveRun(true); }, { passive: true });
+    on(forwardButton, 'click',      () => { if (mode === 'degrees') driveDegrees(true); });
+    on(forwardButton, 'mouseup',    () => { if (mode === 'run') stopMotor(); });
+    on(forwardButton, 'mouseleave', () => { if (mode === 'run') stopMotor(); });
+    on(forwardButton, 'touchend',   () => { if (mode === 'run') stopMotor(); }, { passive: true });
+
+    on(reverseButton, 'mousedown',  () => { if (mode === 'run') driveRun(false); });
+    on(reverseButton, 'touchstart', () => { if (mode === 'run') driveRun(false); }, { passive: true });
+    on(reverseButton, 'click',      () => { if (mode === 'degrees') driveDegrees(false); });
+    on(reverseButton, 'mouseup',    () => { if (mode === 'run') stopMotor(); });
+    on(reverseButton, 'mouseleave', () => { if (mode === 'run') stopMotor(); });
+    on(reverseButton, 'touchend',   () => { if (mode === 'run') stopMotor(); }, { passive: true });
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+  </script>
+</body>
+</html>
